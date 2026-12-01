@@ -217,3 +217,64 @@ Refresh your page, and then you can check the `Generate Export` checkbox in the 
 
 
 
+
+## Membuat module dari command line
+
+`make:crud` menghasilkan module yang sama tanpa membuka browser. Sama seperti generator web, perintah ini hanya jalan di environment `local`.
+
+```sh
+php artisan make:crud {model} {--fields=}
+```
+
+| Opsi | Keterangan |
+|------|------------|
+| `--fields=` | Daftar field dipisah koma, lihat sintaks di bawah. Wajib. |
+| `--variant=` | `default` (default), `api`, atau `single-form`. |
+| `--soft-deletes` | Menambahkan `SoftDeletes` pada model dan migrasi. |
+| `--tests` | Membuat file test Pest atau PHPUnit untuk module tersebut. |
+| `--seeders` | Membuat seeder berisi satu baris contoh dan mendaftarkannya ke `DatabaseSeeder`. |
+| `--export` | Membuat aksi export Excel, route-nya, dan kelas export. Butuh [Laravel Excel](https://laravel-excel.com/). |
+
+### Sintaks field
+
+Setiap field berbentuk `name:type` dan boleh membawa flag:
+
+```
+name:column_type:options:required|unique
+```
+
+| Bagian | Arti |
+|--------|------|
+| `name` | Nama kolom. `id` dan nama ganda ditolak. |
+| `column_type` | Tipe kolom yang didukung, mis. `string`, `text`, `integer`, `enum`, `foreignId`, `file`. |
+| `options` | Opsi `enum` dipisah `|`, model terkait untuk `foreignId`, atau tipe file untuk `file`. |
+| `required` | Menambahkan validasi `required` dan input tetap wajib di form. |
+| `unique` | Menambahkan aturan unique. |
+
+Field `file` menerima `image` atau `mimes` pada segmen ketiga, diikuti ukuran maksimum dalam KB:
+
+```sh
+# upload gambar, maksimal 1024 KB
+php artisan make:crud Product --fields=title:string:required,photo:file:image:1024
+
+# upload dokumen, daftar mime dipisah |, maksimal 2048 KB
+php artisan make:crud Document --fields=title:string,file:file:mimes:pdf|docx:2048
+```
+
+### Contoh
+
+```sh
+php artisan make:crud Product --fields=title:string:required,price:integer:required
+
+php artisan make:crud Post --fields=title:string:required,status:enum:draft|published,category_id:foreignId:Category
+
+php artisan make:crud Admin/Article --fields=title:string:required --tests --seeders
+```
+
+`foreignId` tanpa model terkait menghentikan perintah:
+
+```
+Failed: The field "category_id" is a foreignId, so it needs a related model, e.g. category_id:foreignId:Category.
+```
+
+Tidak ada file yang tertinggal saat perintah gagal: generator mengembalikan file yang sudah dibuat dan menghapus catatan migrasinya.
