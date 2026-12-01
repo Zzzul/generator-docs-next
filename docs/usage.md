@@ -4,11 +4,11 @@ lastUpdated: true
 editLink: true
 title: Usage
 titleTemplate: How to basic
-description: Create your first CRUD's with Generator
+description: Create your first CRUD with Generator
 head:
   - - meta
     - name: description
-      content: Create your first CRUD's with Generator
+      content: Create your first CRUD with Generator
   - - meta
     - name: keywords
       content: Usage Generator
@@ -17,199 +17,78 @@ next: true
 
 # Usage
 
-### Create Your First CRUD
+## From the web interface
 
-Go to ```/generators/create``` if yo're using [Full Version](features.md#full-version) 
-
-And ```/simple-generators/create``` for [Simple Version](features.md)
-
-Below is table about supported input type & validation when you are using some column type.
-
-|Column Type|Input Type|Validation|
-|-----------|----------|----------|
-|`string`|`text` `textarea` `email` `telephone` `password` `url` `search` `file` `hidden`| `required` `string` `min` `max`|
-|`boolean`|`radio` `select` `datalist`|`required` `boolean`|
-|`char`|`text` `color` `week` `email` `telephone` `password` `url` `search` `file` `hidden`|`required` `string` `min` `max`|
-|`date`|`date` `month`|`required` `date`|
-|`time`|`time`|`required` `date`|
-|`year` `foreignId`|`select` `datalist`|`required` `numeric`|
-|`dateTime`|`datetime-local`|`required` `date`|
-|`float` `decimal` `double`|`number` `range` `hidden`|`required` `numeric`|
-|`enum`|`select` `radio` `datalist`|`required` `in`|
-|`integer` `tinyInteger` `mediumInteger` `bigInteger`|`number` `range` `hidden`|`required` `numeric`|
-|`text` `tinyText` `mediumText` `longText`|`text` `textarea` `email` `telephone` `password` `url` `search` `file` `hidden`|`required` `string` `min` `max`|
+Open `/generators/create` for the [Full Version](features.md#full-version) or `/simple-generators/create` for the [Simple Version](features.md), fill the form and press **Generate**.
 
 :::info
-`required` validation will change to `nullable` if you uncheck required switch in the form, if any input type `password` will automatically added `confirmed` validation, `min:1|max:100` for supported length column and `email|unique` for `email` input type.
+After creating a new module the browser may show `404`. Refresh the page; the routes are registered during generation.
 :::
 
-:::info
-<img src="/404.png" alt="404 Laravel" style="display: block; margin-left: auto; margin-right: auto; width: 50%;"/>
+## From the command line
 
-After creating the new module, the `404` error may show, if this occurs, simply refresh the browser.
-:::
-
-
-## Create a Relation
-
-![Create Relation](https://user-images.githubusercontent.com/62506582/230761648-1ef36018-2486-424b-831f-ae5f74a66705.png)
-
-Currently, only [One To Many (Inverse) / Belongs To](https://laravel.com/docs/10.x/eloquent-relationships#one-to-many-inverse) relationships are supported. There are specific rules you must follow to create a relation:
-
-- Field name: 
-    - Must be the table name but in singular + `_id`, eg: if we have a `users` table then it must be a `user_id`.
-- Column Type:
-    - Change to `foreignId`.
-    - For constrain or related model name, you can fill with Model name (automatically change to plural).
-    - Action on update & delete:
-        - On update: `nothing`, `cascade`, `restrict`.
-        - On delete: `nothing`, `cascade`, `restrict`, `null`.
-
-
-:::warning
-Ensure that the related table and model already exist. If they don't, attempting to display or use them in a `<select>` or `<datalist>` will result in an error. 
-By default, the `id` field is chosen to appear in the dropdown or autocomplete list, while the selected field typically corresponds to the second column in the relevant table.
-:::
-
-## Create an Upload File
-
-![Upload File](https://user-images.githubusercontent.com/62506582/231070943-cc1f13fd-0ee5-47f1-baaf-fb1e66e93ab5.png)
-
-Set the column type to `string`, the input type to `file`, and select the file type (currently only supporting images). Fill in the max size, and the default value is optional (must be a valid link). 
-
-We use [Intervention Image](https://image.intervention.io/v3/getting-started/frameworks#laravel) for manipulating uploaded images. All settings for images are available in `config/generator.php`.
-
-Install `intervention/image` if you want to use manipulation image.
+`make:crud` generates the same module without opening the browser. It runs in the `local` environment only, like the web generators.
 
 ```sh
-composer require intervention/image-laravel
+php artisan make:crud {model} {--fields=}
 ```
 
-Default image configuration:
-```php
-"image" => [ // [!code focus]
-    /**
-    * Path for store the image.
-    *
-    * Available options:
-    * 1. public
-    * 2. storage
-    * 3. s3
-    */
-    "disk" => "storage",  // [!code focus]
+| Option | Description |
+|--------|-------------|
+| `--fields=` | Comma separated field list, see the syntax below. Required. |
+| `--variant=` | `default` (default), `api`, or `single-form`. |
+| `--soft-deletes` | Add `SoftDeletes` to the model and migration. |
+| `--tests` | Generate a Pest or PHPUnit test file for the module. |
+| `--seeders` | Generate a seeder with one sample row and register it in `DatabaseSeeder`. |
+| `--export` | Generate an Excel export action, its route, and the export class. Requires [Laravel Excel](https://laravel-excel.com/). |
 
-    /**
-    * Will used if image is nullable and default value is null.
-    */
-    "default" => "https://placehold.co/350?text=No+Image+available",  // [!code focus]
+### Field syntax
 
-    /**
-    * Crop the uploaded image using intervention image.
-    */
-    "crop" => true,  // [!code focus]
+Every field is `name:type` and can carry flags:
 
-    /**
-    * When set to true the uploaded image aspect ratio will still original.
-    */
-    "aspect_ratio" => true, // [!code focus]
-
-    /**
-    * Crop image size.
-    */
-    "width" => 500, // [!code focus]
-    "height" => 500, // [!code focus]
-],
+```
+name:column_type:options:required|unique
 ```
 
-:::info
-If you are using `storage` for store the image, make sure you run.
+| Part | Meaning |
+|------|---------|
+| `name` | Column name. `id` and duplicates are rejected. |
+| `column_type` | Any supported column type, e.g. `string`, `text`, `integer`, `enum`, `foreignId`, `file`. |
+| `options` | `enum` options separated by `|`, the related model for `foreignId`, or the file type for `file`. |
+| `required` | Adds `required` validation and keeps the input required in the form. |
+| `unique` | Adds a unique rule. |
+
+`file` fields take `image` or `mimes` as the third segment, followed by the max size in KB:
 
 ```sh
-php artisan storage:link
+# image upload, max 1024 KB
+php artisan make:crud Product --fields=title:string:required,photo:file:image:1024
+
+# document upload, mimes list separated by |, max 2048 KB
+php artisan make:crud Document --fields=title:string,file:file:mimes:pdf|docx:2048
 ```
 
-Or if you are using `s3` to store the image, make sure you read the [documentation](https://laravel.com/docs/12.x/filesystem#s3-driver-configuration).
-:::
-
-
-## Create a Sidebar Menu
-
-![Create sidebar menu](https://user-images.githubusercontent.com/62506582/230722893-f11aae2c-4407-4eaf-803e-3b8491269e40.png)
-
-:::info
-This feature only available in [full version](installation#full-version).
-:::
-
-You can easily create a dynamic sidebar menu with just a few inputs. All sidebar menu configurations are placed in `config/generator.php`.
-
-What if you don't need a dynamic sidebar menu and prefer to create your menu in `.blade`? No problem, we provide support for that too. [Click here to learn how to do it](features.md#configure-the-menu-on-the-sidebar).
-
-
-## Role & Permissions
-
-When using the [full version](installation#full-version), creating a new module will automatically generate specific permissions and assign them to the `admin` role. All permissions are managed in `config/permission.php`.
-
-Here an example:
-```php
-[
-    'group' => 'products',  // [!code focus]
-    'access' => [  // [!code focus]
-        'product view',  // [!code focus]
-        'product create',  // [!code focus]
-        'product edit',  // [!code focus]
-        'product delete'  // [!code focus]
-    ] // [!code focus]
-],
-```
-
-## Create an API CRUD
-1. Execute the following command (skip this step if you are already installed)
+### Examples
 
 ```sh
-php artisan install:api
+# a plain module with a validated title and a price
+php artisan make:crud Product --fields=title:string:required,price:integer:required
+
+# an enum and a related model
+php artisan make:crud Post --fields=title:string:required,status:enum:draft|published,category_id:foreignId:Category
+
+# a module inside a sub folder, with tests and a seeder
+php artisan make:crud Admin/Article --fields=title:string:required --tests --seeders
 ```
 
-2. Check if the `routes/api.php` file is exists
-3. Make sure there is `api: __DIR__ . '/../routes/api.php'` in `bootstrap/app.php`
+A `foreignId` without a related model stops the command:
 
-```php
-->withRouting(
-    api: __DIR__ . '/../routes/api.php', // [!code focus]
-    web: __DIR__ . '/../routes/web.php',
-    commands: __DIR__ . '/../routes/console.php',
-    health: '/up',
-)
+```
+Failed: The field "category_id" is a foreignId, so it needs a related model, e.g. category_id:foreignId:Category.
 ```
 
-4. If you want an authentication module, such as login and register, please execute the following command
+Nothing is written when the command fails: the generator rolls back the files it created and the migration record.
 
-```sh
-php artisan generator:publish-api
-```
+### What the command does not do
 
-For the [full version](installation#full-version), navigate to `/generators-api/create`. 
-
-For the [simple version](installation#simple-version), go to `/simple-generators/create`. 
-
-Then, follow the same steps you used to create CRUD operations above.
-
-:::info
-If you are using the API Generator in the [full version](installation#full-version), sidebar menu creation is not available.
-:::
-
-
-## Create an Export Excel File
-
-Make sure you have installed [Laravel Excel](https://laravel-excel.com/) to enable the export feature.
-
-```sh
-composer require maatwebsite/excel
-```
-
-<img src="/generate-export.png" alt="Generate Export" style="display: block; margin-left: auto; margin-right: auto; width: 30%;"/>
-
-
-Refresh your page, and then you can check the `Generate Export` checkbox in the form.
-
-
-
+The sidebar menu and the permission group still need the web form, and so does the export checkbox detail beyond `--export`. The generator refuses to overwrite an existing file, exactly like the web generators.
